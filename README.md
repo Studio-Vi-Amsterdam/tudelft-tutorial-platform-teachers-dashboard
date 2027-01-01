@@ -38,11 +38,11 @@ The stack is composed as follows:
   - HTTP requests are forwarded to 443
   - HTTPS request are TLS terminated and forwarded to NGINX
   - certificates are locally installed
-- Caddy listens on its internal 80 port, serving the app
+- nginx listens on its internal 80 port, serving the app
 ### Configuration
 
 - Apache is consuming the `/etc/apache2/sites-available/reverse-proxy.conf` file on the machine.
-- Caddy configuration is under `./deploy/Caddyfile`
+- nginx configuration is under `./deploy/nginx.conf`
 
 ## Deploy and CI/CD
 
@@ -98,7 +98,7 @@ For each push/merge to one of the target branches, CI/CD is triggered. The flow 
 
 The image build is pretty simple and is in two steps:
 1. produces a production build with `npm run build`
-2. build a Caddy container that serves the webapp.
+2. build an nginx container that serves the webapp.
 3. call the right deploy action, selecting the environment based on current branch.
 
 Refer to the GitHub action in [.github/workflows/docker.yml]() or, if you want to test things locally, follow (and execute) [./deploy/build.sh]().
