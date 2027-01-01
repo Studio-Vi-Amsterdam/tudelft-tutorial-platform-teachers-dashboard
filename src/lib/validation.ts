@@ -348,7 +348,7 @@ const validateElements = (
       return {
         externalVideo: {
           subchapterTitle: element.externalVideo?.subchapterTitle
-            ? { ...element.externalVideo.subchapterTitle, isValid: isTitleValid }
+            ? { ...element.externalVideo.subchapterTitle, isValid: isSubchapterTitleValid }
             : undefined,
           title: { ...element.externalVideo.title, isValid: isTitleValid },
           url: { ...element.externalVideo.url, isValid: isUrlValid },

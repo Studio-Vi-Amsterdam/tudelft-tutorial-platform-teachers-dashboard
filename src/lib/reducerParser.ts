@@ -167,6 +167,30 @@ const getFirstChapterElement = (chapter: ChapterInterface) => {
   }
 }
 
+// The API returns an image object, a plain url, or false when there is no image
+const parseFeaturedImage = (image: ResponseArticleInterface['featured_image']) => {
+  const url: string = (typeof image === 'string' ? image : image?.url) || ''
+  return {
+    id: image?.id as number | undefined,
+    format: url ? url.split('.').pop() : '',
+    link: url,
+    url,
+    isValid: true,
+    publishDate: '',
+    title: '',
+    type: 'image',
+    description: '',
+    thumbnail: undefined,
+    hasZoom: false,
+  }
+}
+
+// The API ignores null and clears the image on an empty string. So send an empty
+// string only when there is no image, and null when its id is unknown.
+const featuredImageToRequest = (image?: { id?: number; url?: string }) => {
+  return image?.id ?? (image && !image.url ? '' : null)
+}
+
 export const reducerParser = {
   async parseToReducer(response: ResponseArticleInterface, articleType: ArtictesType) {
     let shortTutorials: any[] = []
@@ -553,9 +577,7 @@ export const reducerParser = {
 
     const tutorialTopElements = response.content ? parsedElements(response.content) : []
 
-    if (typeof response.featured_image !== 'string' && response.featured_image) {
-      response.featured_image = response.featured_image.url
-    }
+    const featuredImage = parseFeaturedImage(response.featured_image)
 
     const parseChapters = async (responseChapters: ResponseArticleChapterInterface[]) => {
       const extendedChapters = await getExtendedChapters(responseChapters)
@@ -713,10 +735,11 @@ export const reducerParser = {
               list:
                 info.data.softwares.find((item: any) => item.id === response.primary_software)
                   ?.version ?? [],
-              value:
-                response.software_version &&
-                softwareVersions &&
-                softwareVersions.find((item) => item.id === response.software_version?.[0]),
+              // Keep the id of a version that is not in the list, so saving does not lose it
+              value: softwareVersions.find((item) => item.id === response.software_version?.[0]) ?? {
+                id: response.software_version?.[0],
+                title: '',
+              },
               required: false,
               isValid: true,
             },
@@ -763,27 +786,7 @@ export const reducerParser = {
               fieldTitle: 'Featured Image',
               required: false,
               isValid: true,
-              value: response.featured_image
-                ? {
-                    format: response.featured_image.split('.').pop,
-                    link: response.featured_image,
-                    url: response.featured_image,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                  }
-                : {
-                    format: '',
-                    link: '',
-                    url: '',
-                    isValid: true,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                    description: '',
-                    thumbnail: undefined,
-                    hasZoom: false,
-                  },
+              value: featuredImage,
             },
             level: {
               fieldTitle: 'Level',
@@ -855,27 +858,7 @@ export const reducerParser = {
               fieldTitle: 'Featured image',
               required: false,
               isValid: true,
-              value: response.featured_image
-                ? {
-                    format: response.featured_image.split('.').pop,
-                    link: response.featured_image,
-                    url: response.featured_image,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                  }
-                : {
-                    format: '',
-                    link: '',
-                    url: '',
-                    isValid: true,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                    description: '',
-                    thumbnail: undefined,
-                    hasZoom: false,
-                  },
+              value: featuredImage,
             },
             keywords: {
               fieldTitle: 'Keywords',
@@ -958,27 +941,7 @@ export const reducerParser = {
               fieldTitle: 'Featured image',
               required: false,
               isValid: true,
-              value: response.featured_image
-                ? {
-                    format: response.featured_image.split('.').pop,
-                    link: response.featured_image,
-                    url: response.featured_image,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                  }
-                : {
-                    format: '',
-                    link: '',
-                    url: '',
-                    isValid: true,
-                    publishDate: '',
-                    title: '',
-                    type: 'image',
-                    description: '',
-                    thumbnail: undefined,
-                    hasZoom: false,
-                  },
+              value: featuredImage,
             },
             keywords: {
               fieldTitle: 'Keywords',
@@ -1310,7 +1273,7 @@ export const reducerParser = {
         keywords: editorState.meta?.tutorialBelongs?.keywords.list,
         teachers: editorState.meta?.tutorialResponsible?.teachers.list,
         chapters: editorState.chapters && (await parseChaptersToRequest(editorState.chapters)),
-        featured_image: editorState.meta?.tutorialBelongs?.image.value.id ?? null,
+        featured_image: featuredImageToRequest(editorState.meta?.tutorialBelongs?.image.value),
       }
     } else if (articleType === 'courses') {
       parsedObject = {
@@ -1333,7 +1296,7 @@ export const reducerParser = {
         study: editorState.meta.courseBelongs?.primaryStudy.value.id ?? '',
         secondary_study: editorState.meta.courseBelongs?.secondaryStudy.value.id ?? '',
         keywords: editorState.meta.courseBelongs?.keywords.list ?? [],
-        featured_image: editorState.meta.courseBelongs?.image.value.id ?? null,
+        featured_image: featuredImageToRequest(editorState.meta.courseBelongs?.image.value),
         faculty: editorState.meta.courseResponsible?.faculty.value ?? null,
         teachers: editorState.meta.courseResponsible?.teachers.list ?? [],
       }
@@ -1382,7 +1345,7 @@ export const reducerParser = {
               : editorState.meta.softwareBelongs?.softwareVersion.value.title
             : [],
         keywords: editorState.meta.softwareBelongs?.keywords.list ?? [],
-        featured_image: editorState.meta?.softwareBelongs?.image.value.id ?? null,
+        featured_image: featuredImageToRequest(editorState.meta?.softwareBelongs?.image.value),
       }
     }
     return parsedObject
